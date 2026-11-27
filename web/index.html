@@ -3075,8 +3075,8 @@ const FIN_SUG = {
 const finKind = () => (["independiente", "empresa", "agencia", "creador"].includes(state.profile?.use_type) ? "negocio" : "personal");
 const pctText = n => (n * 100).toLocaleString(LOC(), { maximumFractionDigits: 0 }) + " %";
 
-function TxDialog(tx) {
-  const kind = sel([["gasto", "Gasto"], ["ingreso", "Ingreso"]], tx?.kind || "gasto");
+function TxDialog(tx, preset = {}) {
+  const kind = sel([["gasto", "Gasto"], ["ingreso", "Ingreso"]], tx?.kind || preset.kind || "gasto");
   const amount = inp({ type: "number", step: "0.01", min: "0.01", required: true, value: tx ? String(tx.amount) : "", placeholder: "0,00", inputmode: "decimal" });
   const cat = inp({ required: true, maxLength: 40, list: "tx-cats", value: tx?.category || "", placeholder: "Ej: Supermercado, Sueldo" });
   const list = h("datalist", { id: "tx-cats" });
@@ -5927,7 +5927,12 @@ const Notif = {
     if (!n.read_at) await this.markRead([n.id]);
     const l = n.link || {};
     if (l.view === "company") { Co.cur = l.company_id || Co.cur; Co.loaded = false; Co.tab = l.tab || "tareas"; Co.chatWith = l.with || null; go("company"); }
-    else if (l.view) go(l.view); else render();
+    else if (l.view) {
+      go(l.view);
+      // Preguntas interactivas: abren directo el formulario para cargarlo en un toque.
+      const act = { income: () => TxDialog(null, { kind: "ingreso" }), expense: () => TxDialog(null, { kind: "gasto" }), task: () => TaskDialog(null, { due_date: ymd(new Date(Date.now() + 864e5)) }) }[l.action];
+      if (act) setTimeout(act, 120);
+    } else render();
   },
 };
 async function NewNotifDialog() {
