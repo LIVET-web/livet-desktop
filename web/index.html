@@ -1345,6 +1345,7 @@ body.ai-working::after{content:"";position:fixed;left:0;top:0;height:3px;width:1
 .md-review-h{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--hot-ink);margin-bottom:4px}
 .md-review ul,.md-review ol{margin:0}.md-review p{margin:2px 0;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.hf-tpl-art i{animation:none}body::before,.ticker-track,.s-cta::after,.live-dot{animation:none}.rv{opacity:1;transform:none;transition:none}}
+.prev-month{display:grid;gap:4px;text-align:left;font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:12px;border:1px dashed var(--line,rgba(255,255,255,.14));background:transparent;color:inherit;cursor:pointer}.prev-month:hover{border-color:var(--accent,#f97316)}.prev-month .bad{color:var(--bad,#ef4444)}
 </style>
 </head>
 <body>
@@ -2302,6 +2303,9 @@ function HomeView() {
   const ht = Logic.habitsToday();
   const evToday = Logic.eventsOn(today());
   const mk = Logic.monthKey(0), mo = Logic.money(mk);
+  const pk = Logic.monthKey(-1), pmo = Logic.money(pk), pmName = (n => n[0].toUpperCase() + n.slice(1))(MONTHS_L[Number(pk.split("-")[1]) - 1]);
+  const showPrev = new Date().getDate() <= 10 && !!(pmo.income || pmo.expense);
+  const goPrev = () => { state.off.money = -1; go("money"); };
   const launches = Logic.weekContent(mondayOf(today())).sort((a, b) => a.publish_at.localeCompare(b.publish_at));
 
   const more = !!state.homeMore;
@@ -2313,7 +2317,7 @@ function HomeView() {
       h("div", { class: "card stat" }, h("span", {}, "Para hoy"), h("b", { class: "serif" }, String(dueToday)), h("small", {}, fmtLong())),
       h("div", { class: "card stat" }, h("span", {}, "Vencidas"), h("b", { class: "serif" + (late ? " bad" : "") }, String(late))),
       h("div", { class: "card stat" }, h("span", {}, "Pendientes"), h("b", { class: "serif" }, String(open.length))),
-      canUse("money") && h("div", { class: "card stat fin-stat", onclick: () => go("money") }, h("span", {}, "Balance del mes"), h("b", { class: "serif" + (mo.balance < 0 ? " bad" : "") }, fmtMoney(mo.balance)), h("small", {}, "Ver finanzas"))),
+      canUse("money") && h("div", { class: "card stat fin-stat", onclick: () => go("money") }, h("span", {}, "Balance del mes"), h("b", { class: "serif" + (mo.balance < 0 ? " bad" : "") }, fmtMoney(mo.balance)), h("small", {}, showPrev && !mo.income && !mo.expense ? `${pmName}: ${fmtMoney(pmo.balance)}` : "Ver finanzas"))),
     h("div", { class: "grid g-main" },
       h("div", { class: "grid", style: "align-content:start" },
         Card("Foco de hoy", h("span", { class: "muted", style: "font-size:12px" }, "Lo más importante ahora"),
@@ -2352,6 +2356,9 @@ function HomeView() {
             h("div", { class: "fin-row" }, h("span", { class: "muted" }, "Ingresos"), h("b", { class: "tnum" }, fmtMoney(mo.income))),
             h("div", { class: "fin-row" }, h("span", { class: "muted" }, "Gastos"), h("b", { class: "tnum bad" }, fmtMoney(mo.expense))),
             Progress(mo.income ? Math.min(100, mo.expense / mo.income * 100) : 0, "red"),
+            showPrev && h("button", { type: "button", class: "prev-month", onclick: goPrev },
+              !mo.income && !mo.expense && h("span", { class: "muted" }, `Empezó ${MONTHS_L[new Date().getMonth()]}: tus datos de ${pmName.toLowerCase()} siguen en Finanzas.`),
+              h("span", {}, h("b", {}, pmName), ` · ingresos ${fmtMoney(pmo.income)} · gastos ${fmtMoney(pmo.expense)} · balance `, h("b", { class: pmo.balance < 0 ? "bad" : "" }, fmtMoney(pmo.balance)), " →")),
             h("button", { class: "btn", type: "button", onclick: () => TxDialog() }, icon("plus"), "Nuevo movimiento"))),
         (more ? Card("Hábitos de hoy", h("button", { class: "btn sm ghost", onclick: () => go("habits") }, "Ver todos"),
           h("div", { class: "card-b" }, Logic.activeHabits().length
