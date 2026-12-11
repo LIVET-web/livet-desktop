@@ -7625,7 +7625,7 @@ $("#forgot").onclick = async () => {
     const { error } = await sb.auth.resetPasswordForEmail(email, opts);
     if (error) throw error;
     authMsg("Si ese email tiene cuenta, te enviamos un enlace para crear una contraseña nueva. Revisá también la carpeta de spam.", "ok");
-  } catch (err) { authMsg(err.message || "No se pudo enviar el email. Probá de nuevo en un rato.", "err"); }
+  } catch (err) { authMsg(/Invalid login/i.test(err?.message||"") ? "No se pudo enviar el email. Probá de nuevo en un rato." : authErr(err), "err"); }
   finally { btn.disabled = false; }
 };
 function NewPasswordDialog(fromMail = true) {
@@ -7675,6 +7675,8 @@ $("#auth-form").onsubmit = async e => {
 };
 function authErr(err) {
   const m = err?.message || "";
+  if (!m.trim() || /^\s*\{.*\}\s*$/.test(m) || (err?.status >= 500) || /Failed to fetch|NetworkError|Load failed|timeout|upstream/i.test(m))
+    return "El servidor de LIVET no responde en este momento. Tus datos están a salvo: probá de nuevo en unos minutos.";
   if (/Invalid login/i.test(m)) return "Email o contraseña incorrectos.";
   if (/already registered|already been registered/i.test(m)) return "Ese email ya tiene cuenta. Tocá Ingresar.";
   if (/rate limit|too many/i.test(m)) return "Muchos intentos seguidos. Esperá un minuto y probá de nuevo.";
